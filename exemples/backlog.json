@@ -1,0 +1,26 @@
+{
+  "projet": "Bibliothèque en ligne",
+  "fonctionnalités": [
+    {
+      "id": "F1",
+      "titre": "Recherche de livres",
+      "description": "Permet aux utilisateurs de rechercher des livres par titre, auteur ou genre.",
+      "priorité": "Haute",
+      "statut": "À faire"
+    },
+    {
+      "id": "F2",
+      "titre": "Gestion des comptes utilisateurs",
+      "description": "Permet aux utilisateurs de créer et gérer leurs comptes.",
+      "priorité": "Moyenne",
+      "statut": "À faire"
+    },
+    {
+      "id": "F3",
+      "titre": "Système de prêt de livres",
+      "description": "Permet aux utilisateurs d’emprunter et de retourner des livres en ligne.",
+      "priorité": "Haute",
+      "statut": "À faire"
+    }
+  ]
+}
