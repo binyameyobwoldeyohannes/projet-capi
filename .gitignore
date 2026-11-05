@@ -1,0 +1,27 @@
+# Environnement virtuel Python
+.venv/
+venv/
+env/
+
+# Fichiers Python générés
+__pycache__/
+*.py[cod]
+*.pyc
+
+# Fichiers d'environnement
+.env
+.env.*
+!.env.example
+
+# Dépendances et fichiers générés par React / Node.js
+node_modules/
+dist/
+build/
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Éditeurs
+.vscode/
+.idea/
