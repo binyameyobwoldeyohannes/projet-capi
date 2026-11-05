@@ -73,3 +73,13 @@ class PartiePlanningPoker:
         if 0 <= self.index_courant < len(self.fonctionnalites):
             return self.fonctionnalites[self.index_courant]
         return None
+
+    def enregistrer_vote(self, joueur: str, carte: str) -> None:
+        if joueur not in self.joueurs:
+            raise ValueError(f"Joueur inconnu : {joueur}")
+        if carte not in CARTES_VALEURS:
+            raise ValueError(f"Carte invalide : {carte}")
+        self.votes_courants[joueur] = carte
+
+    def tous_ont_vote(self) -> bool:
+        return len(self.joueurs) > 0 and len(self.votes_courants) == len(self.joueurs)
