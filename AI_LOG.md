@@ -5,9 +5,9 @@
 
 ## Outils utilisés (à remplir une fois)
 
-| Outil | Modèle (si connu) | Mode (autocomplétion, chat, agent) |
-|---|---|---|
-| Gemini | Gemini | Chat |
+| Outil  | Modèle (si connu) | Mode (autocomplétion, chat, agent) |
+| ------ | ----------------- | ---------------------------------- |
+| Gemini | Gemini            | Chat                               |
 
 Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : non
 
@@ -25,8 +25,14 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : non
 - **Demande (résumé fidèle)** : Ajout des méthodes `charger_backlog_dict`, `charger_backlog_fichier` et `fonctionnalite_courante` dans `src/moteur.py` pour parser le fichier JSON et retourner la première fonctionnalité.
 - **Résultat** : modifié
 - **Ce que nous avons vérifié** : Lecture du code par le copilote et test avec le fichier `exemples/backlog.json` ainsi qu'avec un dictionnaire JSON incomplet.
-- **Ce que nous avons changé ou rejeté, et pourquoi** : 
+- **Ce que nous avons changé ou rejeté, et pourquoi** :
 
+### 2026-11-18 : Implémentation du moteur de règles et branchement dans le jeu (US-03, US-04, US-05)
+
+- **Demande (résumé fidèle)** : Implémentation de `evaluer_votes` dans `src/regles.py` contrainte par nos 8 tests unitaires sans les modifier, puis intégration dans `src/moteur.py`, `src/api.py` et `src/index.html`.
+- **Résultat** : modifié
+- **Ce que nous avons vérifié** : Exécution de `python -m pytest` (8/8 tests verts) et simulation manuelle d'une partie complète en mode médiane (tour 1 à l'unanimité puis validation au tour 2).
+- **Ce que nous avons changé ou rejeté, et pourquoi** : Structuration des règles via un dictionnaire extensible `REGLES` dans `src/regles.py` afin qu'ajouter une nouvelle règle ne modifie pas les règles existantes.
 
 ## Bilan (à compléter en séance 4, 3 lignes)
 

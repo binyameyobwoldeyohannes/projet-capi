@@ -1,5 +1,6 @@
 import json
 from typing import List, Dict, Any
+from src.regles import evaluer_votes
 
 CARTES_VALEURS = [
     "0",
@@ -26,7 +27,9 @@ class PartiePlanningPoker:
         self.projet: str = ""
         self.fonctionnalites: List[Dict[str, Any]] = []
         self.index_courant: int = 0
+        self.tour: int = 1
         self.votes_courants: Dict[str, str] = {}
+        self.dernier_resultat: Dict[str, Any] | None = None
 
     def configurer_partie(self, joueurs: List[str], regle: str = "stricte") -> None:
         noms_nettoyes = [j.strip() for j in joueurs if j.strip()]
@@ -38,7 +41,9 @@ class PartiePlanningPoker:
             raise ValueError("Règle invalide : choisissez 'stricte' ou 'mediane'.")
         self.joueurs = noms_nettoyes
         self.regle = regle
+        self.tour = 1
         self.votes_courants = {}
+        self.dernier_resultat = None
 
     def charger_backlog_dict(self, data: Dict[str, Any]) -> None:
         if (
@@ -57,12 +62,14 @@ class PartiePlanningPoker:
         for f in liste_f:
             if not isinstance(f, dict) or not all(k in f for k in CHAMPS_REQUIS):
                 raise ValueError(
-                    "Chaque fonctionnalité doit contenir : 'id', 'titre', 'description', 'priorité' et 'statut'."
+                    "Champs requis : 'id', 'titre', 'description', 'priorité', 'statut'."
                 )
         self.projet = data["projet"]
         self.fonctionnalites = liste_f
         self.index_courant = 0
+        self.tour = 1
         self.votes_courants = {}
+        self.dernier_resultat = None
 
     def charger_backlog_fichier(self, chemin: str) -> None:
         with open(chemin, "r", encoding="utf-8") as f:
@@ -74,6 +81,9 @@ class PartiePlanningPoker:
             return self.fonctionnalites[self.index_courant]
         return None
 
+    def tous_ont_vote(self) -> bool:
+        return len(self.joueurs) > 0 and len(self.votes_courants) == len(self.joueurs)
+
     def enregistrer_vote(self, joueur: str, carte: str) -> None:
         if joueur not in self.joueurs:
             raise ValueError(f"Joueur inconnu : {joueur}")
@@ -81,5 +91,21 @@ class PartiePlanningPoker:
             raise ValueError(f"Carte invalide : {carte}")
         self.votes_courants[joueur] = carte
 
-    def tous_ont_vote(self) -> bool:
-        return len(self.joueurs) > 0 and len(self.votes_courants) == len(self.joueurs)
+        if self.tous_ont_vote():
+            liste_votes = [self.votes_courants[j] for j in self.joueurs]
+            statut, valeur = evaluer_votes(liste_votes, self.regle, self.tour)
+            self.dernier_resultat = {
+                "statut": statut,
+                "valeur": valeur,
+                "votes": dict(self.votes_courants),
+                "tour_evalue": self.tour,
+            }
+            if statut == "valide":
+                self.fonctionnalites[self.index_courant]["estimation"] = valeur
+                self.fonctionnalites[self.index_courant]["statut"] = "Estimée"
+                self.index_courant += 1
+                self.tour = 1
+                self.votes_courants = {}
+            elif statut == "revote":
+                self.tour += 1
+                self.votes_courants = {}

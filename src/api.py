@@ -8,27 +8,31 @@ from src.moteur import PartiePlanningPoker, CARTES_VALEURS
 app = FastAPI(title="CAPI Planning Poker")
 partie = PartiePlanningPoker()
 
+
 class ConfigInput(BaseModel):
     joueurs: List[str]
     regle: str = "stricte"
+
 
 class VoteInput(BaseModel):
     joueur: str
     carte: str
 
+
 @app.get("/api/etat")
 def obtenir_etat():
-    tous_votes = partie.tous_ont_vote()
     return {
         "joueurs": partie.joueurs,
         "regle": partie.regle,
         "projet": partie.projet,
+        "tour": partie.tour,
         "fonctionnalite_courante": partie.fonctionnalite_courante(),
+        "fonctionnalites": partie.fonctionnalites,
         "nb_votes": len(partie.votes_courants),
-        "tous_ont_vote": tous_votes,
-        "votes_reveles": partie.votes_courants if tous_votes else None,
+        "dernier_resultat": partie.dernier_resultat,
         "cartes": CARTES_VALEURS,
     }
+
 
 @app.post("/api/configurer")
 def configurer(config: ConfigInput):
@@ -38,6 +42,7 @@ def configurer(config: ConfigInput):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+
 @app.post("/api/charger-exemple")
 def charger_exemple():
     try:
@@ -45,6 +50,7 @@ def charger_exemple():
         return obtenir_etat()
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
+
 
 @app.post("/api/charger-json")
 def charger_json(data: Dict[str, Any]):
@@ -54,6 +60,7 @@ def charger_json(data: Dict[str, Any]):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+
 @app.post("/api/voter")
 def voter(vote: VoteInput):
     try:
@@ -61,6 +68,7 @@ def voter(vote: VoteInput):
         return obtenir_etat()
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
 
 @app.get("/", response_class=HTMLResponse)
 def index():
