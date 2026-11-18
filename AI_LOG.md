@@ -27,6 +27,13 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : non
 - **Ce que nous avons vérifié** : Lecture du code par le copilote et test avec le fichier `exemples/backlog.json` ainsi qu'avec un dictionnaire JSON incomplet.
 - **Ce que nous avons changé ou rejeté, et pourquoi** : 
 
+### 2026-11-18 : Configuration du pipeline GitLab CI (.gitlab-ci.yml)
+
+- **Demande (résumé fidèle)** : Génération d'un fichier `.gitlab-ci.yml` déclenché sur les push et les Merge Requests pour installer `requirements.txt` et exécuter `pytest` sous Python 3.12.
+- **Résultat** : modifié
+- **Ce que nous avons vérifié** : Exécution du pipeline sur GitLab et vérification qu'il échoue bien (run rouge) sur les tests non encore implémentés.
+- **Ce que nous avons changé ou rejeté, et pourquoi** : Utilisation de `python -m pytest` au lieu de `pytest` seul pour éviter un `ModuleNotFoundError` sur le package `src`, et rédaction de commentaires personnels sur chaque bloc du YAML.
+
 
 ## Bilan (à compléter en séance 4, 3 lignes)
 

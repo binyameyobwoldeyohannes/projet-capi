@@ -1,0 +1,26 @@
+
+# Image Python 3.12 officielle utilisée pour exécuter le pipeline
+image: python:3.12-slim
+
+# Étapes du pipeline
+stages:
+  - test
+
+# Le pipeline se lance à chaque push sur une branche ou lors d'une Merge Request
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+# Job qui permet d'exécuter les tests unitaires du projet
+tests_unitaires:
+  stage: test
+
+  # Installation des dépendances nécessaires au projet
+  before_script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+
+  # Lancement des tests avec pytest
+  script:
+    - python -m pytest
