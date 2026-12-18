@@ -132,3 +132,49 @@ def test_CA_01_backlog_original_non_modifie():
     voter_tous(p, "5")
 
     assert BACKLOG == original
+
+
+# --- Historique des tours (US-10) --------------------------------------------
+
+def test_CA_10_1_historique_garde_chaque_tour(partie):
+    partie.enregistrer_vote("Alice", "3")
+    partie.enregistrer_vote("Bob", "8")
+    voter_tous(partie, "5")
+
+    tours = partie.historique_de("F1")
+
+    assert [t["tour_evalue"] for t in tours] == [1, 2]
+    assert tours[0]["statut"] == "revote"
+    assert tours[0]["votes"] == {"Alice": "3", "Bob": "8"}
+    assert tours[1]["valeur"] == "5"
+
+
+def test_CA_10_2_historique_dans_export_et_sauvegarde(partie):
+    voter_tous(partie, "5")
+    voter_tous(partie, "cafe")
+
+    nouvelle = PartiePlanningPoker()
+    nouvelle.reprendre_dict(partie.sauvegarder())
+    voter_tous(nouvelle, "8")
+
+    export = nouvelle.exporter_resultats()
+    assert [t["fonctionnalite"] for t in export["historique"]] == ["F1", "F2", "F2"]
+    assert [t["statut"] for t in export["historique"]] == ["valide", "pause_cafe", "valide"]
+
+
+def test_CA_10_3_ancienne_sauvegarde_sans_historique_acceptee(partie):
+    sauvegarde = partie.sauvegarder()
+    del sauvegarde["historique"]
+
+    nouvelle = PartiePlanningPoker()
+    nouvelle.reprendre_dict(sauvegarde)
+
+    assert nouvelle.historique == []
+
+
+@pytest.mark.parametrize("regle", ["moyenne", "majorite_absolue", "majorite_relative"])
+def test_CA_07_regles_bonus_acceptees_a_la_configuration(regle):
+    p = PartiePlanningPoker()
+    p.configurer_partie(["Alice", "Bob"], regle)
+
+    assert p.regle == regle

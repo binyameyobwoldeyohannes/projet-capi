@@ -41,6 +41,14 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : non
 - **Ce que nous avons vérifié** : Exécution de `python -m pytest` (8/8 tests verts) et simulation manuelle d'une partie complète en mode médiane (tour 1 à l'unanimité puis validation au tour 2).
 - **Ce que nous avons changé ou rejeté, et pourquoi** : Structuration des règles via un dictionnaire extensible `REGLES` dans `src/regles.py` afin qu'ajouter une nouvelle règle ne modifie pas les règles existantes.
 
+### 2026-12-18 : Mode distant (US-11)
+
+- **Demande (résumé fidèle)** : Ajout d'un mode où chaque joueur vote depuis son appareil sur le réseau local : attribut `mode` dans le moteur, jetons par joueur et routes `/api/rejoindre` et `/api/invitation` dans l'API, écrans animateur et joueur, tests `test_distant.py`.
+- **Résultat** : accepté
+- **Ce que nous avons vérifié** : 51 tests verts, partie à 3 sur un PC et deux téléphones, vote refusé sans jeton.
+- **Ce que nous avons changé ou rejeté, et pourquoi** : …
+
+
 ## Bilan (à compléter en séance 4, 3 lignes)
 
 - Nombre d'entrées et de propositions rejetées ou corrigées :

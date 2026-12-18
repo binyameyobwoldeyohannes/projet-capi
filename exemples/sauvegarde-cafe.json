@@ -2,9 +2,11 @@
   "type": "sauvegarde_capi",
   "projet": "Bibliothèque en ligne",
   "regle": "mediane",
+  "mode": "local",
   "joueurs": [
     "Alice",
-    "Bob"
+    "Bob",
+    "Charlie"
   ],
   "index_courant": 1,
   "fonctionnalités": [
@@ -29,6 +31,41 @@
       "description": "Permet aux utilisateurs d’emprunter et de retourner des livres en ligne.",
       "priorité": "Haute",
       "statut": "À faire"
+    }
+  ],
+  "historique": [
+    {
+      "statut": "revote",
+      "valeur": null,
+      "votes": {
+        "Alice": "3",
+        "Bob": "5",
+        "Charlie": "8"
+      },
+      "tour_evalue": 1,
+      "fonctionnalite": "F1"
+    },
+    {
+      "statut": "valide",
+      "valeur": "5",
+      "votes": {
+        "Alice": "3",
+        "Bob": "5",
+        "Charlie": "8"
+      },
+      "tour_evalue": 2,
+      "fonctionnalite": "F1"
+    },
+    {
+      "statut": "pause_cafe",
+      "valeur": "cafe",
+      "votes": {
+        "Alice": "cafe",
+        "Bob": "cafe",
+        "Charlie": "cafe"
+      },
+      "tour_evalue": 1,
+      "fonctionnalite": "F2"
     }
   ]
 }

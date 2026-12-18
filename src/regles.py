@@ -1,3 +1,4 @@
+from collections import Counter
 from typing import List, Tuple, Optional, Callable
 
 ORDRE_CARTES = {
@@ -59,9 +60,88 @@ def _regle_mediane(votes: List[str]) -> Tuple[str, Optional[str]]:
     return ("valide", valeur_mediane)
 
 
+def _cartes_numeriques(votes: List[str]) -> List[str]:
+    """Renvoie les votes qui sont des cartes numériques (sans « ? » ni café)."""
+    return [v for v in votes if v in ORDRE_CARTES]
+
+
+def _regle_moyenne(votes: List[str]) -> Tuple[str, Optional[str]]:
+    """Applique la règle de la moyenne (à partir du deuxième tour).
+
+    On fait la moyenne des cartes numériques (« ? » et café isolé ignorés), puis
+    on retient la plus petite carte du paquet supérieure ou égale à cette
+    moyenne, pour rester dans le paquet comme pour la médiane (ADR-02).
+
+    Args:
+        votes: les cartes jouées, une par joueur.
+
+    Returns:
+        ``("valide", carte)``, ou ``("revote", None)`` si aucune carte numérique
+        n'a été posée. Exemple : 2, 3, 5, 8 donne une moyenne de 4,5 donc 5.
+    """
+    numeriques = _cartes_numeriques(votes)
+    if not numeriques:
+        return ("revote", None)
+    moyenne = sum(ORDRE_CARTES[c] for c in numeriques) / len(numeriques)
+    for carte, valeur in ORDRE_CARTES.items():
+        if valeur >= moyenne:
+            return ("valide", carte)
+    return ("valide", "100")
+
+
+def _regle_majorite_absolue(votes: List[str]) -> Tuple[str, Optional[str]]:
+    """Applique la majorité absolue (à partir du deuxième tour).
+
+    Une carte numérique est retenue si elle a été posée par strictement plus de
+    la moitié des joueurs. Les « ? » et cafés comptent dans le nombre de
+    joueurs : ils ne peuvent pas faire gagner une carte, mais ils l'empêchent
+    d'avoir la majorité.
+
+    Args:
+        votes: les cartes jouées, une par joueur.
+
+    Returns:
+        ``("valide", carte)`` si une carte dépasse la moitié des votes, sinon
+        ``("revote", None)``. Exemple : 5, 5, 5, 8, 13 donne 5 ; 5, 5, 8, 8 donne un revote.
+    """
+    numeriques = _cartes_numeriques(votes)
+    if not numeriques:
+        return ("revote", None)
+    carte, nombre = Counter(numeriques).most_common(1)[0]
+    if nombre > len(votes) / 2:
+        return ("valide", carte)
+    return ("revote", None)
+
+
+def _regle_majorite_relative(votes: List[str]) -> Tuple[str, Optional[str]]:
+    """Applique la majorité relative (à partir du deuxième tour).
+
+    On retient la carte numérique la plus jouée. En cas d'égalité entre
+    plusieurs cartes en tête, on relance un tour : on préfère une discussion de
+    plus à un choix arbitraire (ADR-02).
+
+    Args:
+        votes: les cartes jouées, une par joueur.
+
+    Returns:
+        ``("valide", carte)`` s'il y a une seule carte en tête, sinon
+        ``("revote", None)``. Exemple : 3, 5, 5, 8 donne 5 ; 3, 3, 5, 5 donne un revote.
+    """
+    numeriques = _cartes_numeriques(votes)
+    if not numeriques:
+        return ("revote", None)
+    classement = Counter(numeriques).most_common()
+    if len(classement) > 1 and classement[0][1] == classement[1][1]:
+        return ("revote", None)
+    return ("valide", classement[0][0])
+
+
 REGLES: dict[str, Callable[[List[str]], Tuple[str, Optional[str]]]] = {
     "stricte": _regle_stricte,
     "mediane": _regle_mediane,
+    "moyenne": _regle_moyenne,
+    "majorite_absolue": _regle_majorite_absolue,
+    "majorite_relative": _regle_majorite_relative,
 }
 
 
@@ -74,7 +154,8 @@ def evaluer_votes(votes: List[str], regle: str, tour: int) -> Tuple[str, Optiona
 
     Args:
         votes: les cartes jouées, une par joueur.
-        regle: ``"stricte"`` ou ``"mediane"`` (clés du dictionnaire ``REGLES``).
+        regle: une clé du dictionnaire ``REGLES`` (``"stricte"``, ``"mediane"``,
+            ``"moyenne"``, ``"majorite_absolue"``, ``"majorite_relative"``).
         tour: numéro du tour pour la fonctionnalité courante, à partir de 1.
 
     Returns:

@@ -192,6 +192,33 @@
         box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35); z-index: 2;
       }
 
+      /* Historique sur la fiche */
+      .fiche .tours { margin-top: 0; color: var(--encre-douce); font-size: 0.9rem; }
+      .fiche .tours li { line-height: 1.6rem; list-style: none; }
+      .fiche .tours ul { margin: 0; padding: 0; }
+
+      /* Chronomètre de discussion */
+      .chrono { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap; }
+      .chrono .temps { font-family: var(--serif); font-weight: 800; font-size: 2rem; font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: center; }
+      .chrono .temps.fini { color: var(--laiton); }
+      select { padding: 0.5rem 0.6rem; background: #fff; border: 1px solid #c8cfd6; border-radius: 3px; }
+
+      details.detail-tours { margin-top: 1rem; color: var(--encre); }
+      details.detail-tours summary { cursor: pointer; font-weight: 600; }
+      details.detail-tours ul { padding-left: 1.2rem; margin: 0.5rem 0 0; color: var(--encre-douce); }
+
+      /* Mode distant */
+      .main .carte.choisie { transform: translateY(calc(var(--y) - 22px)) rotate(var(--a)); outline: 3px solid var(--laiton); outline-offset: 2px; }
+      .invitation {
+        max-width: 520px; margin: 2rem auto 0; padding: 1rem 1.25rem;
+        border: 1.5px dashed rgba(251, 248, 241, 0.45); border-radius: 6px; text-align: center;
+      }
+      .invitation .lien { font-family: var(--serif); font-size: 1.35rem; font-weight: 700; word-break: break-all; margin: 0.3rem 0 0.6rem; }
+      .invitation p { margin: 0; }
+      .doux-tapis { color: rgba(251, 248, 241, 0.75); }
+      .attente { text-align: center; margin-top: 2rem; }
+      .liste-joueurs { display: grid; gap: 0.5rem; margin-top: 1rem; }
+
       /* Feuille de marque du bilan */
       .marque { width: 100%; border-collapse: collapse; margin: 1rem 0 0.5rem; }
       .marque th { text-align: left; font-weight: 600; color: var(--encre-douce); font-size: 0.85rem; padding: 0.4rem 0.5rem; border-bottom: 2px solid var(--encre); }
@@ -243,7 +270,29 @@
         URL.revokeObjectURL(lien.href);
       }
 
-      const NOMS_REGLES = { stricte: "règle stricte", mediane: "règle de la médiane" };
+      const NOMS_REGLES = {
+        stricte: "règle stricte",
+        mediane: "règle de la médiane",
+        moyenne: "règle de la moyenne",
+        majorite_absolue: "majorité absolue",
+        majorite_relative: "majorité relative",
+      };
+
+      const CHOIX_REGLES = [
+        ["stricte", "Stricte", "Tout le monde doit poser la même carte, à chaque tour."],
+        ["mediane", "Médiane", "À partir du 2e tour, on retient la carte du milieu (la plus haute si deux cartes sont au milieu)."],
+        ["moyenne", "Moyenne", "À partir du 2e tour, on retient la carte égale ou juste au-dessus de la moyenne."],
+        ["majorite_absolue", "Majorité absolue", "À partir du 2e tour, une carte doit être posée par plus de la moitié des joueurs."],
+        ["majorite_relative", "Majorité relative", "À partir du 2e tour, la carte la plus posée gagne. En cas d'égalité, on revote."],
+      ];
+
+      function nomCarte(c) { return c === "cafe" ? "café" : c; }
+
+      function resumeTour(t) {
+        const votes = Object.entries(t.votes).map(([j, c]) => `${j} ${nomCarte(c)}`).join(", ");
+        const fin = t.statut === "valide" ? `estimée à ${t.valeur}` : t.statut === "pause_cafe" ? "pause café" : "revote";
+        return `Tour ${t.tour_evalue} : ${votes}, ${fin}`;
+      }
 
       function FaceCarte({ valeur, onClick, style, className = "" }) {
         const rouge = valeur === "?" || valeur === "cafe";
@@ -266,6 +315,8 @@
       function NouvellePartie({ onValider, onReprendre, sauvegardeDispo }) {
         const [pseudos, setPseudos] = useState(["Alice", "Bob", "Charlie"]);
         const [regle, setRegle] = useState("stricte");
+        const [duree, setDuree] = useState(120);
+        const [mode, setMode] = useState("local");
         const fichierRef = useRef(null);
 
         const changerNombre = (n) => {
@@ -304,21 +355,43 @@
             <fieldset>
               <legend>Règle de validation</legend>
               <div className="choix-regle">
+                {CHOIX_REGLES.map(([cle, titre, aide]) => (
+                  <label key={cle}>
+                    <input type="radio" name="regle" value={cle} checked={regle === cle}
+                      onChange={() => setRegle(cle)} />
+                    <div><strong>{titre}</strong><span>{aide}</span></div>
+                  </label>
+                ))}
+              </div>
+              <p className="aide" style={{ margin: "0.6rem 0 0" }}>Quelle que soit la règle, le premier tour exige l'unanimité.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend>Où jouent les joueurs ?</legend>
+              <div className="choix-regle">
                 <label>
-                  <input type="radio" name="regle" value="stricte" checked={regle === "stricte"}
-                    onChange={() => setRegle("stricte")} />
-                  <div><strong>Stricte</strong><span>Tout le monde doit poser la même carte, à chaque tour.</span></div>
+                  <input type="radio" name="mode" value="local" checked={mode === "local"} onChange={() => setMode("local")} />
+                  <div><strong>Sur cet ordinateur</strong><span>Chacun vote à son tour, on se passe l'ordinateur.</span></div>
                 </label>
                 <label>
-                  <input type="radio" name="regle" value="mediane" checked={regle === "mediane"}
-                    onChange={() => setRegle("mediane")} />
-                  <div><strong>Médiane</strong><span>Le premier tour exige l'unanimité, puis on retient la carte médiane.</span></div>
+                  <input type="radio" name="mode" value="distant" checked={mode === "distant"} onChange={() => setMode("distant")} />
+                  <div><strong>Chacun sur son appareil</strong><span>Les joueurs ouvrent un lien sur leur ordinateur ou leur téléphone, sur le même réseau, et votent en même temps.</span></div>
                 </label>
               </div>
             </fieldset>
 
+            <div className="champ">
+              <label htmlFor="duree">Temps de discussion après un désaccord</label>
+              <select id="duree" value={duree} onChange={(e) => setDuree(Number(e.target.value))}>
+                <option value={60}>1 minute</option>
+                <option value={120}>2 minutes</option>
+                <option value={180}>3 minutes</option>
+                <option value={300}>5 minutes</option>
+              </select>
+            </div>
+
             <div className="actions">
-              <button className="bouton" onClick={() => onValider(pseudos, regle)}>Commencer la partie</button>
+              <button className="bouton" onClick={() => onValider(pseudos, regle, duree, mode)}>Commencer la partie</button>
               {sauvegardeDispo && (
                 <button className="bouton discret" onClick={() => onReprendre(null)}>Reprendre après la pause café</button>
               )}
@@ -360,46 +433,120 @@
         );
       }
 
-      function Partie({ etat, onVoter }) {
+      function Chrono({ duree }) {
+        const [reste, setReste] = useState(duree);
+        const [enMarche, setEnMarche] = useState(true);
+
+        useEffect(() => {
+          if (!enMarche || reste <= 0) return;
+          const id = setTimeout(() => setReste((r) => r - 1), 1000);
+          return () => clearTimeout(id);
+        }, [enMarche, reste]);
+
+        const mm = String(Math.floor(Math.max(reste, 0) / 60));
+        const ss = String(Math.max(reste, 0) % 60).padStart(2, "0");
+        return (
+          <div className="chrono" aria-live="polite">
+            <span className={"temps" + (reste <= 0 ? " fini" : "")}>{mm}:{ss}</span>
+            {reste > 0 ? (
+              <button className="lien-tapis" onClick={() => setEnMarche(!enMarche)}>
+                {enMarche ? "Mettre en pause" : "Relancer"}
+              </button>
+            ) : (
+              <span>Temps écoulé, on revote.</span>
+            )}
+            <button className="lien-tapis" onClick={() => { setReste(duree); setEnMarche(true); }}>Recommencer</button>
+          </div>
+        );
+      }
+
+      // Rafraîchit l'état toutes les 1,5 s (mode distant : les votes arrivent d'autres appareils)
+      function useEtatEnDirect(actif, setEtat) {
+        useEffect(() => {
+          if (!actif) return;
+          const id = setInterval(() => api("/api/etat").then(setEtat).catch(() => {}), 1500);
+          return () => clearInterval(id);
+        }, [actif]);
+      }
+
+      function Places({ etat, aVote, actif }) {
+        const r = etat.dernier_resultat;
+        // Les cartes du tour précédent restent visibles tant que personne n'a rejoué
+        const revelation = etat.nb_votes === 0 && r ? r.votes : null;
+        return (
+          <div className="places">
+            {etat.joueurs.map((j, i) => (
+              <div className="place" key={j}>
+                {revelation ? (
+                  <FaceCarte valeur={revelation[j]} className="retournee" style={{ animationDelay: `${i * 70}ms` }} />
+                ) : aVote(j, i) ? (
+                  <div className="dos pose" aria-label={`${j} a voté`} />
+                ) : (
+                  <div className="emplacement" aria-label={`${j} n'a pas encore voté`} />
+                )}
+                <div className={"nom" + (j === actif ? " actif" : "")}>{j}</div>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      function Fiche({ etat }) {
+        const f = etat.fonctionnalite_courante;
+        const tours = (etat.historique || []).filter((t) => t.fonctionnalite === f.id && t.statut !== "pause_cafe");
+        return (
+          <article className="fiche">
+            <div className="ref">
+              <span>{f.id}, priorité {String(f["priorité"]).toLowerCase()}</span>
+              <span>Tour {etat.tour}</span>
+            </div>
+            <h2>{f.titre}</h2>
+            <p>{f.description}</p>
+            {tours.length > 0 && (
+              <div className="tours">
+                <ul>{tours.map((t, i) => <li key={i}>{resumeTour(t)}</li>)}</ul>
+              </div>
+            )}
+          </article>
+        );
+      }
+
+      function Main({ cartes, onJouer, choisie }) {
+        const milieu = (cartes.length - 1) / 2;
+        return (
+          <div className="main">
+            {cartes.map((c, i) => {
+              const ecart = i - milieu;
+              return (
+                <FaceCarte key={c} valeur={c} onClick={() => onJouer(c)}
+                  className={c === choisie ? "choisie" : ""}
+                  style={{ "--a": `${ecart * 3.5}deg`, "--y": `${Math.abs(ecart) * Math.abs(ecart) * 1.3}px` }} />
+              );
+            })}
+          </div>
+        );
+      }
+
+      function enDiscussion(etat) {
+        const r = etat.dernier_resultat;
+        return etat.nb_votes === 0 && r && r.statut === "revote" && r.fonctionnalite === etat.fonctionnalite_courante.id;
+      }
+
+      // Mode local : on se passe l'ordinateur
+      function Partie({ etat, onVoter, duree }) {
         const [mainVisible, setMainVisible] = useState(false);
         const joueur = etat.joueurs[etat.nb_votes];
         const f = etat.fonctionnalite_courante;
         const r = etat.dernier_resultat;
-        // Les cartes du tour précédent restent visibles tant que personne n'a rejoué
-        const revelation = etat.nb_votes === 0 && r ? r.votes : null;
 
         useEffect(() => setMainVisible(false), [joueur, etat.tour, f.id]);
 
-        const cartes = etat.cartes;
-        const milieu = (cartes.length - 1) / 2;
-
         return (
           <div>
-            <div className="places">
-              {etat.joueurs.map((j, i) => (
-                <div className="place" key={j}>
-                  {revelation ? (
-                    <FaceCarte valeur={revelation[j]} className="retournee" style={{ animationDelay: `${i * 70}ms` }} />
-                  ) : i < etat.nb_votes ? (
-                    <div className="dos pose" aria-label={`${j} a voté`} />
-                  ) : (
-                    <div className="emplacement" aria-label={`${j} n'a pas encore voté`} />
-                  )}
-                  <div className={"nom" + (j === joueur ? " actif" : "")}>{j}</div>
-                </div>
-              ))}
-            </div>
-
-            <article className="fiche">
-              <div className="ref">
-                <span>{f.id}, priorité {String(f["priorité"]).toLowerCase()}</span>
-                <span>Tour {etat.tour}</span>
-              </div>
-              <h2>{f.titre}</h2>
-              <p>{f.description}</p>
-            </article>
-
+            <Places etat={etat} aVote={(j, i) => i < etat.nb_votes} actif={joueur} />
+            <Fiche etat={etat} />
             <Verdict resultat={r} />
+            {enDiscussion(etat) && <Chrono key={`${f.id}-${r.tour_evalue}`} duree={duree} />}
 
             <div className="tour-joueur">
               {!mainVisible ? (
@@ -413,15 +560,7 @@
               ) : (
                 <>
                   <p className="consigne">{joueur}, choisissez une carte. Les autres détournent les yeux.</p>
-                  <div className="main">
-                    {cartes.map((c, i) => {
-                      const ecart = i - milieu;
-                      return (
-                        <FaceCarte key={c} valeur={c} onClick={() => onVoter(joueur, c)}
-                          style={{ "--a": `${ecart * 3.5}deg`, "--y": `${Math.abs(ecart) * Math.abs(ecart) * 1.3}px` }} />
-                      );
-                    })}
-                  </div>
+                  <Main cartes={etat.cartes} onJouer={(c) => onVoter(joueur, c)} />
                 </>
               )}
             </div>
@@ -429,7 +568,43 @@
         );
       }
 
-      function Pause({ etat, onReprendre, onTelecharger }) {
+      function Invitation({ etat }) {
+        const [lien, setLien] = useState("");
+        useEffect(() => { api("/api/invitation").then((d) => setLien(d.lien)).catch(() => {}); }, []);
+        const attente = etat.joueurs.filter((j) => !etat.connectes.includes(j));
+        return (
+          <div className="invitation">
+            <p className="doux-tapis">Sur le même réseau, chaque joueur ouvre :</p>
+            <p className="lien">{lien || "…"}</p>
+            <p className="doux-tapis">
+              {attente.length === 0
+                ? "Tout le monde est connecté."
+                : `Connectés : ${etat.connectes.join(", ") || "personne"}. En attente : ${attente.join(", ")}.`}
+            </p>
+          </div>
+        );
+      }
+
+      // Mode distant, écran de l'animateur : on ne vote pas ici, on suit la table
+      function PartieDistanteHote({ etat, duree }) {
+        const r = etat.dernier_resultat;
+        const f = etat.fonctionnalite_courante;
+        const manquants = etat.joueurs.filter((j) => !etat.ont_vote.includes(j));
+        return (
+          <div>
+            <Places etat={etat} aVote={(j) => etat.ont_vote.includes(j)} />
+            <Fiche etat={etat} />
+            <Verdict resultat={r} />
+            {enDiscussion(etat) && <Chrono key={`${f.id}-${r.tour_evalue}`} duree={duree} />}
+            <p className="verdict doux-tapis">
+              {etat.nb_votes === 0 ? "Chacun choisit sa carte sur son appareil." : `On attend : ${manquants.join(", ")}.`}
+            </p>
+            <Invitation etat={etat} />
+          </div>
+        );
+      }
+
+      function Pause({ etat, onReprendre, onTelecharger, lectureSeule }) {
         const restantes = etat.fonctionnalites.length - etat.fonctionnalites.filter((f) => f.estimation).length;
         return (
           <div className="feuille">
@@ -438,15 +613,19 @@
               Tout le monde a posé la carte café. La partie est enregistrée dans sorties/sauvegarde-cafe.json
               avec la {NOMS_REGLES[etat.regle]}. Il reste {restantes} fonctionnalité{restantes > 1 ? "s" : ""} à estimer.
             </p>
-            <div className="actions">
-              <button className="bouton" onClick={onReprendre}>Reprendre la partie</button>
-              <button className="bouton discret" onClick={onTelecharger}>Télécharger la sauvegarde</button>
-            </div>
+            {lectureSeule ? (
+              <p className="aide">L'animateur relancera la partie depuis son écran.</p>
+            ) : (
+              <div className="actions">
+                <button className="bouton" onClick={onReprendre}>Reprendre la partie</button>
+                <button className="bouton discret" onClick={onTelecharger}>Télécharger la sauvegarde</button>
+              </div>
+            )}
           </div>
         );
       }
 
-      function Bilan({ etat, onExporter, onRecommencer }) {
+      function Bilan({ etat, onExporter, onRecommencer, lectureSeule }) {
         return (
           <div className="feuille">
             <h2>{etat.projet}</h2>
@@ -455,19 +634,28 @@
               Le résultat est enregistré dans sorties/export-final.json.
             </p>
             <table className="marque">
-              <thead><tr><th>Fonctionnalité</th><th>Points</th></tr></thead>
+              <thead><tr><th>Fonctionnalité</th><th>Tours</th><th>Points</th></tr></thead>
               <tbody>
                 {etat.fonctionnalites.map((f) => (
                   <tr key={f.id}>
                     <td>{f.id}, {f.titre}</td>
+                    <td>{(etat.historique || []).filter((t) => t.fonctionnalite === f.id && t.statut !== "pause_cafe").length || "–"}</td>
                     <td className="points">{f.estimation}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {(etat.historique || []).length > 0 && (
+              <details className="detail-tours">
+                <summary>Voir le détail des tours</summary>
+                <ul>
+                  {etat.historique.map((t, i) => <li key={i}>{t.fonctionnalite}, {resumeTour(t).charAt(0).toLowerCase() + resumeTour(t).slice(1)}</li>)}
+                </ul>
+              </details>
+            )}
             <div className="actions">
               <button className="bouton" onClick={onExporter}>Télécharger l'export</button>
-              <button className="bouton discret" onClick={onRecommencer}>Nouvelle partie</button>
+              {!lectureSeule && <button className="bouton discret" onClick={onRecommencer}>Nouvelle partie</button>}
             </div>
           </div>
         );
@@ -477,8 +665,10 @@
         const [etat, setEtat] = useState(null);
         const [erreur, setErreur] = useState("");
         const [configuree, setConfiguree] = useState(false);
+        const [duree, setDuree] = useState(120);
 
         useEffect(() => { api("/api/etat").then(setEtat).catch(() => {}); }, []);
+        useEtatEnDirect(configuree && etat?.mode === "distant", setEtat);
 
         // Exécute une action, met à jour l'état et affiche l'erreur éventuelle
         const agir = async (action) => {
@@ -493,8 +683,9 @@
           }
         };
 
-        const configurer = async (joueurs, regle) => {
-          if (await agir(() => api("/api/configurer", { method: "POST", body: JSON.stringify({ joueurs, regle }) })))
+        const configurer = async (joueurs, regle, dureeChoisie, mode) => {
+          setDuree(dureeChoisie);
+          if (await agir(() => api("/api/configurer", { method: "POST", body: JSON.stringify({ joueurs, regle, mode }) })))
             setConfiguree(true);
         };
 
@@ -533,7 +724,9 @@
         } else if (etat.terminee) {
           ecran = <Bilan etat={etat} onExporter={exporter} onRecommencer={recommencer} />;
         } else {
-          ecran = <Partie etat={etat} onVoter={voter} />;
+          ecran = etat.mode === "distant"
+            ? <PartieDistanteHote etat={etat} duree={duree} />
+            : <Partie etat={etat} onVoter={voter} duree={duree} />;
         }
 
         const estimees = backlogCharge ? etat.fonctionnalites.filter((f) => f.estimation).length : 0;
@@ -546,10 +739,117 @@
                 <p>
                   {backlogCharge
                     ? `${etat.projet}, ${estimees} sur ${etat.fonctionnalites.length} estimées, ${NOMS_REGLES[etat.regle]}`
-                    : "Estimer un backlog à plusieurs, sur un seul ordinateur"}
+                    : "Estimer un backlog à plusieurs"}
                 </p>
               </div>
               {enJeu && <button className="lien-tapis" onClick={telechargerSauvegarde}>Télécharger la partie en cours</button>}
+            </header>
+            {erreur && <div className="erreur" role="alert">{erreur}</div>}
+            {ecran}
+            {configuree && etat?.mode === "distant" && !backlogCharge && <Invitation etat={etat} />}
+          </main>
+        );
+      }
+
+      // Écran d'un joueur en mode distant (lien /?joueur)
+      function lireIdentite() {
+        try { return JSON.parse(sessionStorage.getItem("capi-joueur")) || null; } catch { return null; }
+      }
+      function garderIdentite(moi) {
+        try { sessionStorage.setItem("capi-joueur", JSON.stringify(moi)); } catch {}
+      }
+
+      function AppJoueur() {
+        const [etat, setEtat] = useState(null);
+        const [moi, setMoi] = useState(lireIdentite);
+        const [erreur, setErreur] = useState("");
+        const [choisie, setChoisie] = useState(null);
+
+        useEffect(() => { api("/api/etat").then(setEtat).catch(() => {}); }, []);
+        useEtatEnDirect(true, setEtat);
+
+        // Une nouvelle partie a été configurée : l'ancienne identité n'est plus valable
+        const identiteValide = moi && etat && etat.mode === "distant" && etat.connectes.includes(moi.joueur);
+
+        // La carte choisie est oubliée à chaque nouveau tour
+        const f = etat?.fonctionnalite_courante;
+        const cleTour = `${f?.id}-${(etat?.historique || []).length}`;
+        useEffect(() => setChoisie(null), [cleTour]);
+
+        const rejoindre = async (joueur) => {
+          setErreur("");
+          try {
+            const r = await api("/api/rejoindre", { method: "POST", body: JSON.stringify({ joueur }) });
+            setMoi(r);
+            garderIdentite(r);
+            setEtat(await api("/api/etat"));
+          } catch (e) { setErreur(e.message); }
+        };
+
+        const jouer = async (carte) => {
+          setErreur("");
+          try {
+            setEtat(await api("/api/voter", { method: "POST", body: JSON.stringify({ joueur: moi.joueur, carte, jeton: moi.jeton }) }));
+            setChoisie(carte);
+          } catch (e) { setErreur(e.message); }
+        };
+
+        const exporter = async () => telecharger(await api("/api/export"), "export-final.json");
+
+        let ecran;
+        if (!etat) {
+          ecran = <p className="attente">Connexion à la partie…</p>;
+        } else if (etat.mode !== "distant" || etat.joueurs.length === 0) {
+          ecran = (
+            <div className="feuille">
+              <h2>Aucune partie à distance</h2>
+              <p className="aide">L'animateur doit d'abord créer une partie en choisissant « Chacun sur son appareil ». Cette page se mettra à jour toute seule.</p>
+            </div>
+          );
+        } else if (!identiteValide) {
+          const libres = etat.joueurs.filter((j) => !etat.connectes.includes(j));
+          ecran = (
+            <div className="feuille">
+              <h2>Qui êtes-vous ?</h2>
+              <p className="aide">Choisissez votre pseudo. Une fois choisi, personne d'autre ne pourra voter à votre place.</p>
+              <div className="liste-joueurs">
+                {libres.map((j) => <button key={j} className="bouton discret" onClick={() => rejoindre(j)}>{j}</button>)}
+              </div>
+              {libres.length === 0 && <p className="aide">Tous les pseudos sont déjà pris.</p>}
+            </div>
+          );
+        } else if (etat.fonctionnalites.length === 0) {
+          ecran = <p className="attente">Vous êtes connecté. L'animateur choisit le backlog à estimer.</p>;
+        } else if (etat.en_pause) {
+          ecran = <Pause etat={etat} lectureSeule />;
+        } else if (etat.terminee) {
+          ecran = <Bilan etat={etat} onExporter={exporter} lectureSeule />;
+        } else {
+          const aDejaVote = etat.ont_vote.includes(moi.joueur);
+          ecran = (
+            <div>
+              <Places etat={etat} aVote={(j) => etat.ont_vote.includes(j)} actif={moi.joueur} />
+              <Fiche etat={etat} />
+              <Verdict resultat={etat.dernier_resultat} />
+              <div className="tour-joueur">
+                <p className="consigne">
+                  {aDejaVote
+                    ? `${choisie ? `Vous avez posé ${nomCarte(choisie)}.` : "Votre vote est enregistré."} Vous pouvez changer d'avis tant que tout le monde n'a pas voté.`
+                    : "Choisissez votre carte. Les autres ne la verront qu'à la révélation."}
+                </p>
+                <Main cartes={etat.cartes} onJouer={jouer} choisie={aDejaVote ? choisie : null} />
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <main className="table">
+            <header className="entete">
+              <div>
+                <h1>Planning poker</h1>
+                <p>{identiteValide ? `Vous jouez en tant que ${moi.joueur}${etat.projet ? `, ${etat.projet}` : ""}` : "Rejoindre une partie"}</p>
+              </div>
             </header>
             {erreur && <div className="erreur" role="alert">{erreur}</div>}
             {ecran}
@@ -557,7 +857,8 @@
         );
       }
 
-      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+      const estJoueur = new URLSearchParams(window.location.search).has("joueur");
+      ReactDOM.createRoot(document.getElementById("root")).render(estJoueur ? <AppJoueur /> : <App />);
     </script>
   </body>
 </html>

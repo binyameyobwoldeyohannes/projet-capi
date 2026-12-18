@@ -2,9 +2,11 @@
   "type": "export_capi",
   "projet": "Bibliothèque en ligne",
   "regle": "mediane",
+  "mode": "local",
   "joueurs": [
     "Alice",
-    "Bob"
+    "Bob",
+    "Charlie"
   ],
   "fonctionnalités": [
     {
@@ -21,7 +23,7 @@
       "description": "Permet aux utilisateurs de créer et gérer leurs comptes.",
       "priorité": "Moyenne",
       "statut": "Estimée",
-      "estimation": "8"
+      "estimation": "2"
     },
     {
       "id": "F3",
@@ -29,7 +31,75 @@
       "description": "Permet aux utilisateurs d’emprunter et de retourner des livres en ligne.",
       "priorité": "Haute",
       "statut": "Estimée",
-      "estimation": "2"
+      "estimation": "13"
+    }
+  ],
+  "historique": [
+    {
+      "statut": "revote",
+      "valeur": null,
+      "votes": {
+        "Alice": "3",
+        "Bob": "5",
+        "Charlie": "8"
+      },
+      "tour_evalue": 1,
+      "fonctionnalite": "F1"
+    },
+    {
+      "statut": "valide",
+      "valeur": "5",
+      "votes": {
+        "Alice": "3",
+        "Bob": "5",
+        "Charlie": "8"
+      },
+      "tour_evalue": 2,
+      "fonctionnalite": "F1"
+    },
+    {
+      "statut": "pause_cafe",
+      "valeur": "cafe",
+      "votes": {
+        "Alice": "cafe",
+        "Bob": "cafe",
+        "Charlie": "cafe"
+      },
+      "tour_evalue": 1,
+      "fonctionnalite": "F2"
+    },
+    {
+      "statut": "valide",
+      "valeur": "2",
+      "votes": {
+        "Alice": "2",
+        "Bob": "2",
+        "Charlie": "2"
+      },
+      "tour_evalue": 1,
+      "fonctionnalite": "F2"
+    },
+    {
+      "statut": "revote",
+      "valeur": null,
+      "votes": {
+        "Alice": "8",
+        "Bob": "13",
+        "Charlie": "?"
+      },
+      "tour_evalue": 1,
+      "fonctionnalite": "F3"
+    },
+    {
+      "statut": "valide",
+      "valeur": "13",
+      "votes": {
+        "Alice": "8",
+        "Bob": "13",
+        "Charlie": "?"
+      },
+      "tour_evalue": 2,
+      "fonctionnalite": "F3"
     }
   ]
 }
