@@ -43,7 +43,7 @@ Fichier d'instructions pour agent versionné (`CLAUDE.md`, `AGENTS.md`...) : non
 
 ### 2026-12-18 : Mode distant (US-11)
 
-- **Demande (résumé fidèle)** : Ajout d'un mode où chaque joueur vote depuis son appareil sur le réseau local : attribut `mode` dans le moteur, jetons par joueur et routes `/api/rejoindre` et `/api/invitation` dans l'API, écrans animateur et joueur, tests `test_distant.py`.
+- **Demande (résumé fidèle)** : Ajout d'un mode où chaque joueur vote depuis son appareil sur le réseau local : attribut `mode` dans le moteur, jetons par joueur et routes `/api/rejoindre` et `/api/invitation` dans l'API, écrans animateur et joueur, uniquement les tests pour le mode distant `test_distant.py`.
 - **Résultat** : accepté
 - **Ce que nous avons vérifié** : 51 tests verts, partie à 3 sur un PC et deux téléphones, vote refusé sans jeton.
 - **Ce que nous avons changé ou rejeté, et pourquoi** : …
