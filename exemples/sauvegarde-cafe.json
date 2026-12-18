@@ -1,0 +1,34 @@
+{
+  "type": "sauvegarde_capi",
+  "projet": "Bibliothèque en ligne",
+  "regle": "mediane",
+  "joueurs": [
+    "Alice",
+    "Bob"
+  ],
+  "index_courant": 1,
+  "fonctionnalités": [
+    {
+      "id": "F1",
+      "titre": "Recherche de livres",
+      "description": "Permet aux utilisateurs de rechercher des livres par titre, auteur ou genre.",
+      "priorité": "Haute",
+      "statut": "Estimée",
+      "estimation": "5"
+    },
+    {
+      "id": "F2",
+      "titre": "Gestion des comptes utilisateurs",
+      "description": "Permet aux utilisateurs de créer et gérer leurs comptes.",
+      "priorité": "Moyenne",
+      "statut": "À faire"
+    },
+    {
+      "id": "F3",
+      "titre": "Système de prêt de livres",
+      "description": "Permet aux utilisateurs d’emprunter et de retourner des livres en ligne.",
+      "priorité": "Haute",
+      "statut": "À faire"
+    }
+  ]
+}
