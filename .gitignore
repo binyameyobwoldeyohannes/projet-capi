@@ -25,3 +25,7 @@ Thumbs.db
 # Éditeurs
 .vscode/
 .idea/
+
+sorties/
+
+site/
