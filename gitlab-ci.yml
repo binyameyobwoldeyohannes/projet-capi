@@ -1,0 +1,65 @@
+# Image Python officielle, version épinglée pour des runs reproductibles
+image: python:3.12.8-slim
+
+# Étapes du pipeline : les tests d'abord, puis la documentation
+stages:
+  - test
+  - documentation
+
+# Le pipeline se lance à chaque push sur une branche ou lors d'une Merge Request
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+# Cache pip partagé entre les jobs pour accélérer l'installation
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  key:
+    files:
+      - requirements.txt
+  paths:
+    - .cache/pip
+
+# Installation des dépendances (versions épinglées dans requirements.txt)
+default:
+  before_script:
+    - pip install -r requirements.txt
+
+# Job qui exécute les tests unitaires et publie le rapport dans GitLab
+tests_unitaires:
+  stage: test
+  script:
+    - python -m pytest --junitxml=rapport-tests.xml
+  artifacts:
+    when: always
+    reports:
+      junit: rapport-tests.xml
+
+# Job qui génère la documentation HTML à partir des docstrings du code
+documentation:
+  stage: documentation
+  needs: [tests_unitaires]
+  script:
+    - pdoc src -o site
+  artifacts:
+    name: documentation
+    paths:
+      - site
+    expire_in: 30 days
+
+# Publication de la documentation sur GitLab Pages (branche principale uniquement)
+pages:
+  stage: documentation
+  needs: [tests_unitaires]
+  script:
+    - pdoc src -o public
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

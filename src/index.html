@@ -2,262 +2,561 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <title>CAPI — Planning Poker</title>
-    <script
-      src="https://unpkg.com/react@18/umd/react.development.js"
-      crossorigin
-    ></script>
-    <script
-      src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"
-      crossorigin
-    ></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Planning poker CAPI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Archivo:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
     <style>
+      /* Palette : un tapis de jeu, du bristol, de l'encre */
+      :root {
+        --tapis: #2f5d4a;
+        --tapis-ombre: #24493a;
+        --bristol: #fbf8f1;
+        --ligne: #d9e3ea;
+        --encre: #1c2430;
+        --encre-douce: #5b6573;
+        --rouge: #b3261e;
+        --laiton: #c9a44c;
+        --serif: "Alegreya", Georgia, serif;
+        --sans: "Archivo", "Helvetica Neue", Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
       body {
-        font-family: system-ui, sans-serif;
-        max-width: 750px;
-        margin: 2rem auto;
-        padding: 0 1rem;
-        background: #f8fafc;
-        color: #1e293b;
+        margin: 0;
+        min-height: 100vh;
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.5;
+        color: var(--bristol);
+        background-color: var(--tapis);
+        /* grain léger du feutre */
+        background-image:
+          radial-gradient(ellipse at center, transparent 55%, var(--tapis-ombre) 100%),
+          repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.025) 0 2px, transparent 2px 4px);
+        background-attachment: fixed;
       }
-      .card {
-        background: white;
-        padding: 1.5rem;
-        border-radius: 8px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        margin-bottom: 1.5rem;
+      button, input, select { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--laiton); outline-offset: 3px; }
+
+      .table { max-width: 960px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+
+      /* Bandeau du haut, posé sur le tapis */
+      .entete {
+        display: flex; justify-content: space-between; align-items: baseline;
+        gap: 1rem; flex-wrap: wrap;
+        border-bottom: 1px solid rgba(251, 248, 241, 0.25);
+        padding-bottom: 0.75rem; margin-bottom: 2rem;
       }
-      .poker-btn {
-        margin: 0.3rem;
-        padding: 0.8rem 1.1rem;
-        font-size: 1rem;
-        font-weight: bold;
-        border: 2px solid #3b82f6;
-        border-radius: 6px;
-        background: white;
-        cursor: pointer;
+      .entete h1 { font-family: var(--serif); font-weight: 800; font-size: 1.9rem; margin: 0; letter-spacing: -0.01em; }
+      .entete p { margin: 0; color: rgba(251, 248, 241, 0.8); }
+      .lien-tapis {
+        background: none; border: 1px solid rgba(251, 248, 241, 0.5);
+        border-radius: 4px; padding: 0.35rem 0.8rem; color: var(--bristol);
       }
-      .poker-btn:hover {
-        background: #eff6ff;
+      .lien-tapis:hover { background: rgba(251, 248, 241, 0.1); }
+
+      /* Feuilles de papier : configuration, chargement, pause, bilan */
+      .feuille {
+        background: var(--bristol); color: var(--encre);
+        border-radius: 3px; padding: 2rem 2.25rem;
+        box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15), 0 12px 24px -12px rgba(0, 0, 0, 0.45);
+        max-width: 640px; margin: 0 auto;
       }
-      .badge {
-        display: inline-block;
-        padding: 0.2rem 0.6rem;
-        border-radius: 4px;
-        background: #e2e8f0;
-        font-size: 0.85rem;
-        margin-right: 0.5rem;
+      .feuille h2 { font-family: var(--serif); font-weight: 700; font-size: 1.6rem; margin: 0 0 0.25rem; }
+      .feuille .aide { color: var(--encre-douce); margin: 0 0 1.5rem; max-width: 60ch; }
+      .champ { margin-bottom: 1.25rem; }
+      .champ > label, fieldset legend { display: block; font-weight: 600; margin-bottom: 0.4rem; }
+      fieldset { border: none; padding: 0; margin: 0 0 1.5rem; }
+      legend { padding: 0; }
+      input[type="text"], input[type="number"] {
+        width: 100%; padding: 0.55rem 0.7rem;
+        background: #fff; border: 1px solid #c8cfd6; border-radius: 3px;
       }
-      .alert {
-        padding: 1rem;
-        border-radius: 6px;
-        background: #fef3c7;
-        border: 1px solid #f59e0b;
-        margin-bottom: 1rem;
+      input[type="number"] { width: 6rem; }
+      .joueurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem 0.75rem; }
+      .joueurs label { font-size: 0.85rem; color: var(--encre-douce); }
+      .choix-regle { display: grid; gap: 0.5rem; }
+      .choix-regle label {
+        display: flex; gap: 0.75rem; align-items: flex-start;
+        border: 1px solid #c8cfd6; border-radius: 3px; padding: 0.7rem 0.9rem; cursor: pointer;
       }
-      .success {
-        padding: 1rem;
-        border-radius: 6px;
-        background: #dcfce7;
-        border: 1px solid #22c55e;
-        margin-bottom: 1rem;
+      .choix-regle label:has(input:checked) { border-color: var(--encre); background: #fff; }
+      .choix-regle input { margin-top: 0.3rem; accent-color: var(--encre); }
+      .choix-regle span { color: var(--encre-douce); font-size: 0.9rem; display: block; }
+      .choix-regle strong { color: var(--encre); }
+
+      .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-top: 1.5rem; }
+      .bouton {
+        border: 1px solid var(--encre); border-radius: 4px;
+        padding: 0.6rem 1.1rem; font-weight: 600;
+        background: var(--encre); color: var(--bristol);
       }
-      input,
-      select,
-      button {
-        padding: 0.5rem;
-        margin: 0.25rem 0;
-        font-size: 1rem;
+      .bouton:hover { background: #2c3746; }
+      .bouton.discret { background: transparent; color: var(--encre); }
+      .bouton.discret:hover { background: #efeadf; }
+      .bouton.laiton { background: var(--laiton); border-color: var(--laiton); color: var(--encre); }
+      .bouton.laiton:hover { background: #d6b462; }
+      .cache { display: none; }
+      .erreur {
+        max-width: 640px; margin: 0 auto 1.25rem; padding: 0.75rem 1rem;
+        background: var(--bristol); color: var(--rouge);
+        border-left: 4px solid var(--rouge); border-radius: 3px;
       }
-      button.primary {
-        background: #2563eb;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        padding: 0.6rem 1.2rem;
-        cursor: pointer;
+
+      /* Places des joueurs autour de la table */
+      .places { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 1.5rem; margin-bottom: 2rem; }
+      .place { width: 74px; text-align: center; }
+      .place .nom {
+        font-size: 0.85rem; margin-top: 0.4rem;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .place .nom.actif { color: var(--laiton); font-weight: 600; }
+      .emplacement {
+        width: 74px; height: 104px; border-radius: 6px;
+        border: 1.5px dashed rgba(251, 248, 241, 0.35);
+      }
+
+      /* Les cartes */
+      .carte {
+        position: relative; width: 74px; height: 104px; border-radius: 6px;
+        background: var(--bristol); color: var(--encre);
+        border: 1px solid #d8d2c4;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        font-family: var(--serif); font-weight: 800;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.9rem; padding: 0;
+      }
+      .carte .coin { position: absolute; font-size: 0.8rem; line-height: 1; }
+      .carte .coin.haut { top: 6px; left: 7px; }
+      .carte .coin.bas { bottom: 6px; right: 7px; transform: rotate(180deg); }
+      .carte.rouge { color: var(--rouge); }
+      .carte .mot { font-size: 1.25rem; font-style: italic; font-weight: 700; }
+      .dos {
+        width: 74px; height: 104px; border-radius: 6px;
+        background: var(--bristol); padding: 5px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+      }
+      .dos::after {
+        content: ""; display: block; width: 100%; height: 100%; border-radius: 3px;
+        background:
+          repeating-linear-gradient(45deg, var(--rouge) 0 3px, transparent 3px 7px),
+          repeating-linear-gradient(-45deg, var(--rouge) 0 3px, #c9493f 3px 7px);
+      }
+      .pose { animation: pose 0.25s ease-out; }
+      @keyframes pose { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+      .retournee { animation: retourne 0.45s ease-out both; }
+      @keyframes retourne { from { transform: rotateY(90deg); } to { transform: rotateY(0); } }
+
+      /* La fiche bristol de la fonctionnalité */
+      .fiche {
+        position: relative; max-width: 520px; margin: 0 auto;
+        background-color: var(--bristol); color: var(--encre);
+        background-image: linear-gradient(transparent 0 2.4rem, #e7a7a3 2.4rem 2.5rem, transparent 2.5rem),
+          repeating-linear-gradient(transparent 0 calc(1.6rem - 1px), var(--ligne) calc(1.6rem - 1px) 1.6rem);
+        background-position: 0 0, 0 2.5rem;
+        background-repeat: no-repeat, repeat;
+        background-size: 100% 2.5rem, 100% calc(100% - 2.5rem);
+        border-radius: 2px; padding: 0.6rem 1.5rem 1.4rem;
+        box-shadow: 0 10px 20px -10px rgba(0, 0, 0, 0.5);
+        transform: rotate(-0.6deg);
+      }
+      .fiche .ref { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--encre-douce); height: 1.9rem; align-items: center; }
+      .fiche h2 { font-family: var(--serif); font-size: 1.45rem; line-height: 1.6rem; margin: 0; padding-top: 0.15rem; }
+      .fiche p { margin: 0; line-height: 1.6rem; max-width: 55ch; transform: translateY(0.15rem); }
+
+      .verdict { text-align: center; margin: 1.5rem auto 0; max-width: 46ch; font-size: 1.05rem; min-height: 1.6rem; }
+      .verdict strong { font-family: var(--serif); font-size: 1.2rem; }
+
+      /* Le tour d'un joueur */
+      .tour-joueur { text-align: center; margin-top: 2.25rem; }
+      .tour-joueur .qui { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; margin: 0.2rem 0 1rem; }
+      .tour-joueur .consigne { color: rgba(251, 248, 241, 0.8); margin: 0; }
+
+      .main { display: flex; justify-content: center; padding: 1.5rem 0 0.5rem; margin-top: 0.5rem; }
+      .main .carte {
+        margin: 0 -14px;
+        transform: translateY(var(--y)) rotate(var(--a));
+        transform-origin: bottom center;
+        transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+      }
+      .main .carte:hover, .main .carte:focus-visible {
+        transform: translateY(calc(var(--y) - 22px)) rotate(var(--a));
+        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.35); z-index: 2;
+      }
+
+      /* Feuille de marque du bilan */
+      .marque { width: 100%; border-collapse: collapse; margin: 1rem 0 0.5rem; }
+      .marque th { text-align: left; font-weight: 600; color: var(--encre-douce); font-size: 0.85rem; padding: 0.4rem 0.5rem; border-bottom: 2px solid var(--encre); }
+      .marque td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--ligne); }
+      .marque td.points { font-family: var(--serif); font-weight: 800; font-size: 1.3rem; text-align: right; }
+      .marque th:last-child { text-align: right; }
+
+      @media (max-width: 640px) {
+        .feuille { padding: 1.5rem 1.25rem; }
+        .main { flex-wrap: wrap; gap: 0.5rem; }
+        .main .carte { margin: 0; --a: 0deg !important; --y: 0px !important; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .pose, .retournee { animation: none; }
+        .main .carte { transition: none; }
       }
     </style>
   </head>
   <body>
     <div id="root"></div>
     <script type="text/babel">
-      function App() {
-        const [nbJoueurs, setNbJoueurs] = React.useState(5);
-        const [pseudos, setPseudos] = React.useState([
-          "Alice",
-          "Bob",
-          "Charlie",
-          "David",
-          "Eve",
-        ]);
-        const [regle, setRegle] = React.useState("mediane");
-        const [etat, setEtat] = React.useState(null);
-        const [erreur, setErreur] = React.useState("");
+      const { useState, useEffect, useRef } = React;
 
-        const majNbJoueurs = (n) => {
-          const nb = Math.max(2, Math.min(10, Number(n)));
-          setNbJoueurs(nb);
-          setPseudos((prev) =>
-            Array.from({ length: nb }, (_, i) => prev[i] || `Joueur ${i + 1}`),
-          );
+      // Appel générique à l'API : renvoie le JSON ou lève une erreur lisible
+      async function api(chemin, options = {}) {
+        const res = await fetch(chemin, { headers: { "Content-Type": "application/json" }, ...options });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "La requête a échoué.");
+        return data;
+      }
+
+      function lireFichierJson(fichier) {
+        return new Promise((resolve, reject) => {
+          const lecteur = new FileReader();
+          lecteur.onload = () => {
+            try { resolve(JSON.parse(lecteur.result)); }
+            catch { reject(new Error(`${fichier.name} n'est pas un fichier JSON valide.`)); }
+          };
+          lecteur.readAsText(fichier);
+        });
+      }
+
+      function telecharger(objet, nom) {
+        const blob = new Blob([JSON.stringify(objet, null, 2)], { type: "application/json" });
+        const lien = document.createElement("a");
+        lien.href = URL.createObjectURL(blob);
+        lien.download = nom;
+        lien.click();
+        URL.revokeObjectURL(lien.href);
+      }
+
+      const NOMS_REGLES = { stricte: "règle stricte", mediane: "règle de la médiane" };
+
+      function FaceCarte({ valeur, onClick, style, className = "" }) {
+        const rouge = valeur === "?" || valeur === "cafe";
+        const texte = valeur === "cafe" ? "café" : valeur;
+        const Balise = onClick ? "button" : "div";
+        return (
+          <Balise
+            className={`carte ${rouge ? "rouge" : ""} ${className}`}
+            style={style}
+            onClick={onClick}
+            aria-label={onClick ? `Jouer la carte ${texte}` : `Carte ${texte}`}
+          >
+            <span className="coin haut" aria-hidden="true">{texte}</span>
+            {valeur === "cafe" ? <span className="mot">café</span> : texte}
+            <span className="coin bas" aria-hidden="true">{texte}</span>
+          </Balise>
+        );
+      }
+
+      function NouvellePartie({ onValider, onReprendre, sauvegardeDispo }) {
+        const [pseudos, setPseudos] = useState(["Alice", "Bob", "Charlie"]);
+        const [regle, setRegle] = useState("stricte");
+        const fichierRef = useRef(null);
+
+        const changerNombre = (n) => {
+          const nb = Math.max(2, Math.min(10, Number(n) || 2));
+          setPseudos((prev) => Array.from({ length: nb }, (_, i) => prev[i] || `Joueur ${i + 1}`));
         };
-
-        const configurerPartie = async () => {
-          setErreur("");
-          const res = await fetch("/api/configurer", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ joueurs: pseudos, regle }),
-          });
-          if (!res.ok) {
-            setErreur((await res.json()).detail);
-            return;
-          }
-          setEtat(await res.json());
-        };
-
-        const chargerExemple = async () => {
-          setErreur("");
-          const res = await fetch("/api/charger-exemple", { method: "POST" });
-          if (res.ok) setEtat(await res.json());
-        };
-
-        const voter = async (carte) => {
-          const joueur = etat.joueurs[etat.nb_votes];
-          const res = await fetch("/api/voter", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ joueur, carte }),
-          });
-          if (res.ok) setEtat(await res.json());
-        };
-
-        const f = etat?.fonctionnalite_courante;
-        const resTour = etat?.dernier_resultat;
 
         return (
-          <div>
-            <h1>Planning Poker — CAPI</h1>
-            {erreur && <p style={{ color: "red" }}>{erreur}</p>}
+          <div className="feuille">
+            <h2>Nouvelle partie</h2>
+            <p className="aide">Indiquez qui joue et comment une estimation est validée. Les joueurs voteront dans cet ordre.</p>
 
-            <div className="card">
-              <h2>1. Configuration de la partie</h2>
-              <label>Nombre de joueurs : </label>
-              <input
-                type="number"
-                min="2"
-                max="10"
-                value={nbJoueurs}
-                onChange={(e) => majNbJoueurs(e.target.value)}
-              />
-              <div>
+            <div className="champ">
+              <label htmlFor="nb">Nombre de joueurs</label>
+              <input id="nb" type="number" min="2" max="10" value={pseudos.length}
+                onChange={(e) => changerNombre(e.target.value)} />
+            </div>
+
+            <fieldset>
+              <legend>Pseudos</legend>
+              <div className="joueurs">
                 {pseudos.map((p, i) => (
                   <div key={i}>
-                    <input
-                      value={p}
+                    <label htmlFor={`j${i}`}>Joueur {i + 1}</label>
+                    <input id={`j${i}`} type="text" value={p}
                       onChange={(e) => {
                         const copie = [...pseudos];
                         copie[i] = e.target.value;
                         setPseudos(copie);
-                      }}
-                    />
+                      }} />
                   </div>
                 ))}
               </div>
-              <label>Règle de validation : </label>
-              <select value={regle} onChange={(e) => setRegle(e.target.value)}>
-                <option value="stricte">Stricte (unanimité)</option>
-                <option value="mediane">Médiane (dès le 2e tour)</option>
-              </select>
-              <br />
-              <br />
-              <button className="primary" onClick={configurerPartie}>
-                Valider la configuration
-              </button>
+            </fieldset>
+
+            <fieldset>
+              <legend>Règle de validation</legend>
+              <div className="choix-regle">
+                <label>
+                  <input type="radio" name="regle" value="stricte" checked={regle === "stricte"}
+                    onChange={() => setRegle("stricte")} />
+                  <div><strong>Stricte</strong><span>Tout le monde doit poser la même carte, à chaque tour.</span></div>
+                </label>
+                <label>
+                  <input type="radio" name="regle" value="mediane" checked={regle === "mediane"}
+                    onChange={() => setRegle("mediane")} />
+                  <div><strong>Médiane</strong><span>Le premier tour exige l'unanimité, puis on retient la carte médiane.</span></div>
+                </label>
+              </div>
+            </fieldset>
+
+            <div className="actions">
+              <button className="bouton" onClick={() => onValider(pseudos, regle)}>Commencer la partie</button>
+              {sauvegardeDispo && (
+                <button className="bouton discret" onClick={() => onReprendre(null)}>Reprendre après la pause café</button>
+              )}
+              <button className="bouton discret" onClick={() => fichierRef.current.click()}>Ouvrir une sauvegarde</button>
+              <input ref={fichierRef} type="file" accept=".json,application/json" className="cache"
+                onChange={(e) => e.target.files[0] && onReprendre(e.target.files[0])} />
             </div>
-
-            {etat && etat.joueurs.length > 0 && (
-              <div className="card">
-                <h2>2. Chargement du backlog JSON</h2>
-                <button className="primary" onClick={chargerExemple}>
-                  Charger exemples/backlog.json
-                </button>
-              </div>
-            )}
-
-            {resTour && (
-              <div
-                className={resTour.statut === "valide" ? "success" : "alert"}
-              >
-                <strong>Résultat du tour {resTour.tour_evalue} :</strong>{" "}
-                {resTour.statut === "valide" &&
-                  `Validé avec l'estimation ${resTour.valeur} !`}
-                {resTour.statut === "revote" &&
-                  "Pas d'accord : un nouveau tour commence."}
-                {resTour.statut === "pause_cafe" &&
-                  "Pause café demandée par toute l'équipe !"}
-                <ul>
-                  {Object.entries(resTour.votes).map(([j, c]) => (
-                    <li key={j}>
-                      {j} : {c}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {etat && f && (
-              <div className="card">
-                <h2>
-                  3. Fonctionnalité à estimer (Tour {etat.tour}) — {etat.projet}
-                </h2>
-                <h3>
-                  {f.id} : {f.titre}
-                </h3>
-                <p>{f.description}</p>
-                <p>
-                  <span className="badge">
-                    Priorité : <strong>{f["priorité"]}</strong>
-                  </span>
-                  <span className="badge">
-                    Statut : <strong>{f.statut}</strong>
-                  </span>
-                </p>
-                <hr />
-                <h3>
-                  Tour de vote secret : <u>{etat.joueurs[etat.nb_votes]}</u> (
-                  {etat.nb_votes}/{etat.joueurs.length})
-                </h3>
-                {etat.cartes.map((c) => (
-                  <button
-                    key={c}
-                    className="poker-btn"
-                    onClick={() => voter(c)}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {etat && etat.projet && !f && (
-              <div className="card success">
-                <h2>Backlog entièrement estimé !</h2>
-                <ul>
-                  {etat.fonctionnalites.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.id}</strong> — {item.titre} :{" "}
-                      <strong>{item.estimation} points</strong>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
         );
       }
+
+      function ChoixBacklog({ onFichier, onExemple }) {
+        const fichierRef = useRef(null);
+        return (
+          <div className="feuille">
+            <h2>Quel backlog estimer ?</h2>
+            <p className="aide">
+              Un fichier JSON avec un nom de projet et la liste de ses fonctionnalités
+              (identifiant, titre, description, priorité, statut).
+            </p>
+            <div className="actions">
+              <button className="bouton" onClick={() => fichierRef.current.click()}>Ouvrir un backlog</button>
+              <button className="bouton discret" onClick={onExemple}>Essayer avec l'exemple</button>
+              <input ref={fichierRef} type="file" accept=".json,application/json" className="cache"
+                onChange={(e) => e.target.files[0] && onFichier(e.target.files[0])} />
+            </div>
+          </div>
+        );
+      }
+
+      function Verdict({ resultat }) {
+        if (!resultat) return <p className="verdict" />;
+        if (resultat.statut === "valide")
+          return <p className="verdict">{resultat.fonctionnalite} est estimée à <strong>{resultat.valeur}</strong>.</p>;
+        return (
+          <p className="verdict">
+            Pas d'accord au tour {resultat.tour_evalue}. Le plus bas et le plus haut expliquent leur choix, puis on revote.
+          </p>
+        );
+      }
+
+      function Partie({ etat, onVoter }) {
+        const [mainVisible, setMainVisible] = useState(false);
+        const joueur = etat.joueurs[etat.nb_votes];
+        const f = etat.fonctionnalite_courante;
+        const r = etat.dernier_resultat;
+        // Les cartes du tour précédent restent visibles tant que personne n'a rejoué
+        const revelation = etat.nb_votes === 0 && r ? r.votes : null;
+
+        useEffect(() => setMainVisible(false), [joueur, etat.tour, f.id]);
+
+        const cartes = etat.cartes;
+        const milieu = (cartes.length - 1) / 2;
+
+        return (
+          <div>
+            <div className="places">
+              {etat.joueurs.map((j, i) => (
+                <div className="place" key={j}>
+                  {revelation ? (
+                    <FaceCarte valeur={revelation[j]} className="retournee" style={{ animationDelay: `${i * 70}ms` }} />
+                  ) : i < etat.nb_votes ? (
+                    <div className="dos pose" aria-label={`${j} a voté`} />
+                  ) : (
+                    <div className="emplacement" aria-label={`${j} n'a pas encore voté`} />
+                  )}
+                  <div className={"nom" + (j === joueur ? " actif" : "")}>{j}</div>
+                </div>
+              ))}
+            </div>
+
+            <article className="fiche">
+              <div className="ref">
+                <span>{f.id}, priorité {String(f["priorité"]).toLowerCase()}</span>
+                <span>Tour {etat.tour}</span>
+              </div>
+              <h2>{f.titre}</h2>
+              <p>{f.description}</p>
+            </article>
+
+            <Verdict resultat={r} />
+
+            <div className="tour-joueur">
+              {!mainVisible ? (
+                <>
+                  <p className="consigne">Passez l'ordinateur à</p>
+                  <p className="qui">{joueur}</p>
+                  <button className="bouton laiton" onClick={() => setMainVisible(true)} autoFocus>
+                    Je suis {joueur}, voir ma main
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="consigne">{joueur}, choisissez une carte. Les autres détournent les yeux.</p>
+                  <div className="main">
+                    {cartes.map((c, i) => {
+                      const ecart = i - milieu;
+                      return (
+                        <FaceCarte key={c} valeur={c} onClick={() => onVoter(joueur, c)}
+                          style={{ "--a": `${ecart * 3.5}deg`, "--y": `${Math.abs(ecart) * Math.abs(ecart) * 1.3}px` }} />
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      function Pause({ etat, onReprendre, onTelecharger }) {
+        const restantes = etat.fonctionnalites.length - etat.fonctionnalites.filter((f) => f.estimation).length;
+        return (
+          <div className="feuille">
+            <h2>Pause café</h2>
+            <p className="aide">
+              Tout le monde a posé la carte café. La partie est enregistrée dans sorties/sauvegarde-cafe.json
+              avec la {NOMS_REGLES[etat.regle]}. Il reste {restantes} fonctionnalité{restantes > 1 ? "s" : ""} à estimer.
+            </p>
+            <div className="actions">
+              <button className="bouton" onClick={onReprendre}>Reprendre la partie</button>
+              <button className="bouton discret" onClick={onTelecharger}>Télécharger la sauvegarde</button>
+            </div>
+          </div>
+        );
+      }
+
+      function Bilan({ etat, onExporter, onRecommencer }) {
+        return (
+          <div className="feuille">
+            <h2>{etat.projet}</h2>
+            <p className="aide">
+              Backlog estimé avec la {NOMS_REGLES[etat.regle]} par {etat.joueurs.join(", ")}.
+              Le résultat est enregistré dans sorties/export-final.json.
+            </p>
+            <table className="marque">
+              <thead><tr><th>Fonctionnalité</th><th>Points</th></tr></thead>
+              <tbody>
+                {etat.fonctionnalites.map((f) => (
+                  <tr key={f.id}>
+                    <td>{f.id}, {f.titre}</td>
+                    <td className="points">{f.estimation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="actions">
+              <button className="bouton" onClick={onExporter}>Télécharger l'export</button>
+              <button className="bouton discret" onClick={onRecommencer}>Nouvelle partie</button>
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        const [etat, setEtat] = useState(null);
+        const [erreur, setErreur] = useState("");
+        const [configuree, setConfiguree] = useState(false);
+
+        useEffect(() => { api("/api/etat").then(setEtat).catch(() => {}); }, []);
+
+        // Exécute une action, met à jour l'état et affiche l'erreur éventuelle
+        const agir = async (action) => {
+          setErreur("");
+          try {
+            const nouvelEtat = await action();
+            if (nouvelEtat) setEtat(nouvelEtat);
+            return true;
+          } catch (e) {
+            setErreur(e.message);
+            return false;
+          }
+        };
+
+        const configurer = async (joueurs, regle) => {
+          if (await agir(() => api("/api/configurer", { method: "POST", body: JSON.stringify({ joueurs, regle }) })))
+            setConfiguree(true);
+        };
+
+        const reprendre = async (fichier) => {
+          const ok = await agir(async () => {
+            if (!fichier) return api("/api/reprendre-derniere", { method: "POST" });
+            const data = await lireFichierJson(fichier);
+            return api("/api/reprendre", { method: "POST", body: JSON.stringify(data) });
+          });
+          if (ok) setConfiguree(true);
+        };
+
+        const chargerFichier = (fichier) =>
+          agir(async () => {
+            const data = await lireFichierJson(fichier);
+            return api("/api/charger-json", { method: "POST", body: JSON.stringify(data) });
+          });
+
+        const voter = (joueur, carte) =>
+          agir(() => api("/api/voter", { method: "POST", body: JSON.stringify({ joueur, carte }) }));
+        const exporter = () => agir(async () => { telecharger(await api("/api/export"), "export-final.json"); });
+        const telechargerSauvegarde = () =>
+          agir(async () => { telecharger(await api("/api/sauvegarde"), "sauvegarde-cafe.json"); });
+        const recommencer = () => { setConfiguree(false); setEtat((e) => ({ ...e, projet: "", fonctionnalites: [] })); };
+
+        const backlogCharge = configuree && etat && etat.fonctionnalites.length > 0;
+        const enJeu = backlogCharge && !etat.en_pause && !etat.terminee;
+
+        let ecran;
+        if (!configuree || !etat) {
+          ecran = <NouvellePartie onValider={configurer} onReprendre={reprendre} sauvegardeDispo={etat?.sauvegarde_disponible} />;
+        } else if (!backlogCharge) {
+          ecran = <ChoixBacklog onFichier={chargerFichier} onExemple={() => agir(() => api("/api/charger-exemple", { method: "POST" }))} />;
+        } else if (etat.en_pause) {
+          ecran = <Pause etat={etat} onReprendre={() => reprendre(null)} onTelecharger={telechargerSauvegarde} />;
+        } else if (etat.terminee) {
+          ecran = <Bilan etat={etat} onExporter={exporter} onRecommencer={recommencer} />;
+        } else {
+          ecran = <Partie etat={etat} onVoter={voter} />;
+        }
+
+        const estimees = backlogCharge ? etat.fonctionnalites.filter((f) => f.estimation).length : 0;
+
+        return (
+          <main className="table">
+            <header className="entete">
+              <div>
+                <h1>Planning poker</h1>
+                <p>
+                  {backlogCharge
+                    ? `${etat.projet}, ${estimees} sur ${etat.fonctionnalites.length} estimées, ${NOMS_REGLES[etat.regle]}`
+                    : "Estimer un backlog à plusieurs, sur un seul ordinateur"}
+                </p>
+              </div>
+              {enJeu && <button className="lien-tapis" onClick={telechargerSauvegarde}>Télécharger la partie en cours</button>}
+            </header>
+            {erreur && <div className="erreur" role="alert">{erreur}</div>}
+            {ecran}
+          </main>
+        );
+      }
+
       ReactDOM.createRoot(document.getElementById("root")).render(<App />);
     </script>
   </body>
